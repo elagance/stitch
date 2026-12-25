@@ -67,12 +67,12 @@ html, body {
 }
 .brand-sub { font-size: 10px; opacity: 0.85; letter-spacing: 1px; text-transform: uppercase; }
 
-.header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.header-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
 .icon-btn {
-  width: 36px; height: 36px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2);
+  width: 34px; height: 34px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.2);
   background: rgba(255,255,255,0.12); color: #fff;
   display: inline-flex; align-items: center; justify-content: center;
-  cursor: pointer; font-size: 16px; transition: 0.15s;
+  cursor: pointer; font-size: 15px; transition: 0.15s;
 }
 .icon-btn:active { transform: scale(0.94); background: rgba(255,255,255,0.24); }
 .sync-dot {
@@ -359,24 +359,34 @@ textarea.form-control { min-height: 68px; resize: vertical; }
 }
 .toast.show { display: block; animation: fadeIn 0.2s; }
 
-/* PIN lock overlay */
+/* PIN / Secret Key lock overlay */
 .pin-overlay {
-  position: fixed; inset: 0; background: var(--primary); color: #fff;
-  display: none; flex-direction: column; align-items: center; justify-content: center;
-  z-index: 1000; padding: 24px; text-align: center;
+  position: fixed; inset: 0; background: linear-gradient(160deg, #06148A 0%, #0E23B5 65%, #040D5E 100%);
+  color: #fff; display: none; flex-direction: column; align-items: center; justify-content: center;
+  z-index: 1050; padding: 24px; text-align: center;
 }
 .pin-overlay.open { display: flex; }
 .pin-logo {
-  width: 92px; height: 92px; border-radius: 22px; background: #fff;
-  padding: 8px; margin-bottom: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+  width: 88px; height: 88px; border-radius: 22px; background: #fff;
+  padding: 8px; margin-bottom: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.28);
 }
 .pin-logo img { width: 100%; height: 100%; object-fit: contain; }
+.pin-input-wrap { position: relative; width: 240px; max-width: 86vw; margin: 14px 0; }
 .pin-input {
-  width: 180px; padding: 12px; font-size: 24px; letter-spacing: 10px; text-align: center;
+  width: 100%; padding: 12px 38px 12px 14px; font-size: 22px; letter-spacing: 8px; text-align: center;
   border-radius: 12px; border: 2px solid rgba(255,255,255,0.4);
-  background: rgba(255,255,255,0.14); color: #fff; outline: none; margin: 14px 0;
+  background: rgba(255,255,255,0.14); color: #fff; outline: none; font-family: inherit;
 }
-.pin-input::placeholder { color: rgba(255,255,255,0.5); letter-spacing: 2px; font-size: 14px; }
+.pin-input.secret-mode { font-size: 15px; letter-spacing: 0.5px; text-align: left; }
+.pin-input::placeholder { color: rgba(255,255,255,0.55); letter-spacing: 1px; font-size: 13.5px; }
+.pin-eye {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  border: none; background: none; color: #fff; font-size: 17px; cursor: pointer; padding: 4px;
+}
+.pin-alt-link {
+  margin-top: 14px; background: none; border: none; color: #C7D2FE;
+  font-size: 12.5px; font-weight: 600; text-decoration: underline; cursor: pointer; font-family: inherit;
+}
 
 .privacy-blur { filter: blur(6px); user-select: none; }
 .divider { height: 1px; background: var(--border); margin: 12px 0; }
@@ -494,14 +504,19 @@ details.adv-box summary {
 <!-- SYNC / OFFLINE STATUS BANNER -->
 <div id="syncBanner" class="sync-banner" onclick="handleBannerClick()"></div>
 
-<!-- PIN LOCK SCREEN -->
+<!-- PIN / SECRET KEY LOCK SCREEN -->
 <div id="pinOverlay" class="pin-overlay">
   <div class="pin-logo"><img id="pinLogoImg" alt="Logo"></div>
   <div style="font-size:20px;font-weight:800;letter-spacing:1px;" id="pinShopTitle">ELEGANCE STITCH</div>
-  <div style="font-size:12px;opacity:0.8;margin-top:4px;">Enter Admin PIN to Unlock</div>
-  <input type="password" inputmode="numeric" maxlength="6" id="pinInput" class="pin-input" placeholder="PIN" onkeydown="if(event.key==='Enter') unlockWithPin()">
-  <button class="btn" style="background:#fff;color:#06148A;min-width:180px;" onclick="unlockWithPin()">Unlock App</button>
-  <div id="pinErr" style="color:#FCA5A5;font-size:12.5px;margin-top:8px;"></div>
+  <div id="pinSubtitle" style="font-size:12.5px;opacity:0.9;margin-top:5px;max-width:300px;line-height:1.4;">Enter Admin PIN to Unlock</div>
+  <div class="pin-input-wrap">
+    <input type="password" inputmode="numeric" maxlength="6" id="pinInput" class="pin-input" placeholder="PIN" autocomplete="off" onkeydown="if(event.key==='Enter') unlockWithPin()">
+    <button type="button" id="pinEyeBtn" class="pin-eye" onclick="toggleSecretEye('pinInput', this)">👁️</button>
+  </div>
+  <button class="btn" style="background:#fff;color:#06148A;min-width:200px;padding:11px 18px;font-size:14px;" onclick="unlockWithPin()">🔓 Unlock App</button>
+  <div id="pinErr" style="color:#FCA5A5;font-size:12.5px;font-weight:600;margin-top:9px;min-height:18px;"></div>
+  <button type="button" id="pinAltBtn" class="pin-alt-link" style="display:none;" onclick="toggleLockInputMode()"></button>
+  <div id="pinHint" style="font-size:11px;color:#C7D2FE;opacity:0.85;margin-top:10px;max-width:290px;line-height:1.4;"></div>
 </div>
 
 <!-- HEADER -->
@@ -520,6 +535,7 @@ details.adv-box summary {
     </button>
     <button class="icon-btn" id="privacyBtn" title="Hide/Show Amounts" onclick="togglePrivacy()">👁️</button>
     <button class="icon-btn" id="lockBtn" title="Lock App" onclick="handleLockClick()">🔒</button>
+    <button class="icon-btn" id="logoutBtn" title="Logout & Clear Device" onclick="openLogoutModal()">🚪</button>
   </div>
 </header>
 
@@ -785,6 +801,7 @@ function createEmptySyncMeta() {
     cloudUrl: "", // Empty means use embedded DEFAULT_CLOUD_URL
     cloudSecret: "",
     autoSync: true,
+    autoLockEveryTime: true,
     skippedConnect: false,
     hasCompletedInitialSync: false,
     lastSyncAt: "",
@@ -819,6 +836,8 @@ let syncFollowupNeeded = false;
 let syncAuthError = false;
 let lastSyncAttemptStatus = ""; // "", "ok", "busy", "err", "offline"
 let isInternalSyncWrite = false;
+let lockInputMode = "pin"; // "pin" or "secret"
+let suppressAutoLockUntil = 0;
 
 let DB = loadDB();
 let activeTab = "home";
@@ -1322,6 +1341,14 @@ function compressImageFile(file, maxDim, quality, cb) {
 }
 
 /* ---------- Header / Branding / PIN ---------- */
+function pauseAutoLockBriefly(ms) {
+  suppressAutoLockUntil = Math.max(suppressAutoLockUntil, Date.now() + (ms || 60000));
+}
+
+function canLockApp() {
+  return Boolean((DB.settings && DB.settings.pin) || (SYNC_META && SYNC_META.cloudSecret));
+}
+
 function applyBranding() {
   const logo = getShopLogo();
   document.getElementById("headerLogo").src = logo;
@@ -1331,7 +1358,7 @@ function applyBranding() {
   document.getElementById("headerShopSub").textContent = DB.settings.tagline || "GENTS TAILORING";
   document.getElementById("pinShopTitle").textContent = DB.settings.shopName || "ELEGANCE STITCH";
   document.title = (DB.settings.shopName || "ELEGANCE STITCH") + " — Gents Tailoring";
-  document.getElementById("lockBtn").style.opacity = DB.settings.pin ? "1" : "0.55";
+  document.getElementById("lockBtn").style.opacity = canLockApp() ? "1" : "0.55";
 }
 
 function togglePrivacy() {
@@ -1340,26 +1367,205 @@ function togglePrivacy() {
   renderAll();
 }
 
+function configureLockScreenUI(mode) {
+  const hasPin = Boolean(DB.settings && DB.settings.pin);
+  const hasSecret = Boolean(SYNC_META && SYNC_META.cloudSecret);
+  lockInputMode = (mode === "secret" || !hasPin) ? "secret" : "pin";
+
+  const inp = document.getElementById("pinInput");
+  const sub = document.getElementById("pinSubtitle");
+  const alt = document.getElementById("pinAltBtn");
+  const hint = document.getElementById("pinHint");
+  const eye = document.getElementById("pinEyeBtn");
+
+  inp.value = "";
+  inp.type = "password";
+  if (eye) eye.textContent = "👁️";
+  document.getElementById("pinErr").textContent = "";
+
+  if (lockInputMode === "pin") {
+    inp.classList.remove("secret-mode");
+    inp.setAttribute("inputmode", "numeric");
+    inp.setAttribute("maxlength", "6");
+    inp.placeholder = "PIN";
+    sub.textContent = "Enter Admin PIN to Unlock (അഡ്മിൻ PIN നൽകുക)";
+    if (hasSecret) {
+      alt.style.display = "inline-block";
+      alt.textContent = "🔑 Use Secret Key instead";
+    } else {
+      alt.style.display = "none";
+    }
+    hint.textContent = "";
+  } else {
+    inp.classList.add("secret-mode");
+    inp.setAttribute("inputmode", "text");
+    inp.removeAttribute("maxlength");
+    inp.placeholder = "Enter Secret Key";
+    sub.textContent = "Enter Secret Key to Unlock (സീക്രട്ട് കീ നൽകുക)";
+    if (hasPin) {
+      alt.style.display = "inline-block";
+      alt.textContent = "🔢 Use Admin PIN instead";
+      hint.textContent = "";
+    } else {
+      alt.style.display = "none";
+      hint.textContent = "💡 വേഗത്തിൽ തുറക്കാൻ Settings → Shop-ൽ 4 അക്ക Admin PIN സെറ്റ് ചെയ്യാം.";
+    }
+  }
+}
+
+function toggleLockInputMode() {
+  configureLockScreenUI(lockInputMode === "pin" ? "secret" : "pin");
+  const inp = document.getElementById("pinInput");
+  if (inp) inp.focus();
+}
+
+function openLockScreen(focusInput) {
+  if (!canLockApp()) return false;
+  if (document.getElementById("connectOverlay").classList.contains("open")) return false;
+  configureLockScreenUI(DB.settings.pin ? "pin" : "secret");
+  document.getElementById("pinOverlay").classList.add("open");
+  if (focusInput) {
+    setTimeout(() => {
+      const inp = document.getElementById("pinInput");
+      if (inp) inp.focus();
+    }, 120);
+  }
+  return true;
+}
+
 function handleLockClick() {
-  if (!DB.settings.pin) {
-    toast("Set a PIN in Settings → Shop to enable App Lock");
+  if (!canLockApp()) {
+    toast("Set a PIN in Settings → Shop (or connect Secret Key) to enable App Lock");
     switchTab("settings");
     switchSetSub("shop");
     return;
   }
-  document.getElementById("pinInput").value = "";
-  document.getElementById("pinErr").textContent = "";
-  document.getElementById("pinOverlay").classList.add("open");
+  openLockScreen(true);
 }
 
 function unlockWithPin() {
   const val = document.getElementById("pinInput").value.trim();
-  if (val === String(DB.settings.pin)) {
+  if (!val) {
+    document.getElementById("pinErr").textContent = lockInputMode === "pin" ? "PIN നൽകുക." : "Secret Key നൽകുക.";
+    return;
+  }
+  const ok = (lockInputMode === "pin")
+    ? (val === String(DB.settings.pin))
+    : (val === String(SYNC_META.cloudSecret));
+
+  if (ok) {
+    document.getElementById("pinInput").value = "";
+    document.getElementById("pinErr").textContent = "";
     document.getElementById("pinOverlay").classList.remove("open");
     toast("Unlocked ✅");
   } else {
-    document.getElementById("pinErr").textContent = "Wrong PIN! Try again.";
+    document.getElementById("pinErr").textContent = lockInputMode === "pin"
+      ? "തെറ്റായ PIN! വീണ്ടും ശ്രമിക്കുക."
+      : "തെറ്റായ Secret Key! വീണ്ടും ശ്രമിക്കുക.";
   }
+}
+
+/* ---------- Logout & Complete Device Wipe ---------- */
+function openLogoutModal() {
+  const pend = getPendingCount();
+  const hasKey = Boolean(SYNC_META.cloudSecret);
+  const online = navigator.onLine;
+
+  let statusHtml = "";
+  let buttonsHtml = "";
+
+  if (hasKey && pend > 0 && online) {
+    statusHtml = `<div class="card" style="background:#FFFBEB;border-color:#FDE68A;padding:10px;font-size:12.5px;margin-bottom:10px;">
+      <b>⚠️ സിങ്ക് ചെയ്യാത്ത ${pend} മാറ്റങ്ങൾ ഈ ഫോണിലുണ്ട്!</b><br>
+      ആദ്യം Google Sheet-ലേക്ക് സിങ്ക് ചെയ്ത ശേഷം Logout ചെയ്യുന്നതാണ് സുരക്ഷിതം.
+    </div>`;
+    buttonsHtml = `
+      <button id="syncLogoutBtn" class="btn btn-primary btn-block" onclick="syncAndLogout()">☁️ Sync First &amp; Logout (Clear Device)</button>
+      <button class="btn btn-danger-soft btn-block" onclick="performDeviceLogout(true)">🚪 Force Logout Without Syncing</button>
+    `;
+  } else if (hasKey && pend > 0 && !online) {
+    statusHtml = `<div class="card" style="background:#FEF2F2;border-color:#FECACA;padding:10px;font-size:12.5px;color:#991B1B;margin-bottom:10px;">
+      <b>📴 ഓഫ്‌ലൈൻ ആണ്! സിങ്ക് ചെയ്യാത്ത ${pend} മാറ്റങ്ങൾ ഉണ്ട്.</b><br>
+      ഇപ്പോൾ Logout ചെയ്താൽ ഈ ${pend} മാറ്റങ്ങൾ നഷ്ടപ്പെടും. നെറ്റ് ഓൺ ആക്കി Sync ചെയ്ത ശേഷം Logout ചെയ്യുക.
+    </div>`;
+    buttonsHtml = `
+      <button class="btn btn-danger btn-block" onclick="performDeviceLogout(true)">⚠️ Force Logout &amp; Discard ${pend} Unsynced</button>
+    `;
+  } else {
+    statusHtml = `<div class="card" style="background:#ECFDF5;border-color:#A7F3D0;padding:10px;font-size:12.5px;color:#065F46;margin-bottom:10px;">
+      ${hasKey
+        ? "✅ എല്ലാ വിവരങ്ങളും Google Sheet-ൽ സുരക്ഷിതമായി സിങ്ക് ആയിട്ടുണ്ട്."
+        : "ℹ️ ഈ ഉപകരണത്തിലെ ലോക്കൽ ഡാറ്റ മുഴുവൻ മായ്ക്കപ്പെടും."}
+    </div>`;
+    buttonsHtml = `
+      <button class="btn btn-danger btn-block" onclick="performDeviceLogout(false)">🚪 Logout &amp; Clear This Device</button>
+    `;
+  }
+
+  const body = `
+    <div style="font-size:13.5px;line-height:1.5;margin-bottom:10px;">
+      <b>Logout &amp; Clear Device</b> ചെയ്താൽ ഈ ഫോണിൽ നിന്ന് <b>Secret Key</b>-ഉം എല്ലാ <b>ലോക്കൽ ഡാറ്റയും</b> പൂർണ്ണമായി നീക്കം ചെയ്യും.
+      വീണ്ടും ആപ്പ് തുറക്കുമ്പോൾ Secret Key നിർബന്ധമായി ചോദിക്കും.
+      ${hasKey ? '<br><span class="text-muted">Google Sheet-ലുള്ള ഡാറ്റ ഒന്നും നഷ്ടപ്പെടില്ല.</span>' : ''}
+    </div>
+    ${statusHtml}
+    <div style="display:grid;gap:8px;">${buttonsHtml}</div>
+  `;
+  openSubModal("🚪 Logout & Wipe Device", body, `<button class="btn btn-outline btn-sm" onclick="closeSubModal()">Cancel</button>`);
+}
+
+async function syncAndLogout() {
+  const btn = document.getElementById("syncLogoutBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "🔄 Syncing to Google Sheets..."; }
+  const ok = await smartSync(false, false);
+  if (ok && getPendingCount() === 0) {
+    performDeviceLogout(false, true);
+  } else {
+    if (btn) { btn.disabled = false; btn.textContent = "☁️ Sync First & Logout (Clear Device)"; }
+    toast("Sync completed with error/pending items. Try again before logging out.");
+  }
+}
+
+function performDeviceLogout(discardWarning, skipConfirm) {
+  if (!skipConfirm) {
+    const msg = discardWarning
+      ? "⚠️ സിങ്ക് ചെയ്യാത്ത മാറ്റങ്ങൾ നഷ്ടപ്പെടും! എന്നിട്ടും ഈ ഫോണിലെ ഡാറ്റ മായ്ച്ച് Logout ചെയ്യണോ?"
+      : "ഈ ഫോണിൽ നിന്ന് Secret Key-ഉം ലോക്കൽ ഡാറ്റയും പൂർണ്ണമായി മായ്ച്ച് Logout ചെയ്യണോ?";
+    if (!confirm(msg)) return;
+  }
+
+  clearTimeout(syncTimer);
+  isInternalSyncWrite = true;
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(SYNC_META_KEY);
+    try { sessionStorage.clear(); } catch (e) {}
+  } finally {
+    isInternalSyncWrite = false;
+  }
+
+  DB = createEmptyDB();
+  SYNC_META = createEmptySyncMeta();
+  LAST_SNAPSHOT = { cols: emptyColMap(), settings: "" };
+  draftOrder = null;
+  draftMeas = null;
+  draftGarment = null;
+  draftStaff = null;
+  window._lastPreviewUrl = "";
+  syncInFlight = false;
+  syncFollowupNeeded = false;
+  syncAuthError = false;
+  lastSyncAttemptStatus = "";
+
+  closeSubModal();
+  closeModal();
+  document.getElementById("pinOverlay").classList.remove("open");
+  rebuildSnapshot();
+  applyBranding();
+  renderHome();
+  updateSyncUI();
+  showConnectOverlay("");
+  toast("Logged out — Device data cleared 🚪✅");
 }
 
 /* ---------- Navigation ---------- */
@@ -2021,7 +2227,7 @@ function renderOrderFormModal() {
           </div>
           <div class="form-group">
             <label class="form-label">Fabric / Design Photo</label>
-            <input type="file" accept="image/*" class="form-control" style="padding:6px;font-size:12px;" onchange="uploadDraftItemPhoto(${idx}, event)">
+            <input type="file" accept="image/*" onclick="pauseAutoLockBriefly(60000)" class="form-control" style="padding:6px;font-size:12px;" onchange="uploadDraftItemPhoto(${idx}, event)">
           </div>
         </div>
         ${it.photo ? `<div style="display:flex;align-items:center;gap:8px;margin-top:6px;"><img src="${it.photo}" class="thumb-preview"><button type="button" class="btn btn-danger-soft btn-xs" onclick="draftOrder.items[${idx}].photo='';renderOrderFormModal()">Remove Photo</button></div>` : ''}
@@ -2746,8 +2952,8 @@ function showCanvasPreview(title, dataUrl, fileName) {
   window._lastPreviewFile = fileName;
   const body = `<img src="${dataUrl}" class="canvas-preview-img" alt="${esc(title)}">`;
   const foot = `
-    <button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ Print</button>
-    <button class="btn btn-wa btn-sm" onclick="sharePreviewImage()">📤 Share</button>
+    <button class="btn btn-outline btn-sm" onclick="pauseAutoLockBriefly(45000); window.print()">🖨️ Print</button>
+    <button class="btn btn-wa btn-sm" onclick="pauseAutoLockBriefly(45000); sharePreviewImage()">📤 Share</button>
     <button class="btn btn-primary btn-sm" onclick="downloadPreviewImage()">⬇️ Download PNG</button>`;
   openSubModal(title, body, foot);
 }
@@ -3035,7 +3241,7 @@ function renderMeasurementForm() {
 
       <div class="form-group">
         <label class="form-label">Reference Photo (Optional)</label>
-        <input type="file" accept="image/*" class="form-control" style="padding:6px;font-size:12px;" onchange="uploadMeasPhoto(event)">
+        <input type="file" accept="image/*" onclick="pauseAutoLockBriefly(60000)" class="form-control" style="padding:6px;font-size:12px;" onchange="uploadMeasPhoto(event)">
         ${m.photo ? `<div style="display:flex;align-items:center;gap:8px;margin-top:6px;"><img src="${m.photo}" class="thumb-preview"><button type="button" class="btn btn-danger-soft btn-xs" onclick="draftMeas.photo='';renderMeasurementForm()">Remove</button></div>` : ''}
       </div>
 
@@ -3959,7 +4165,7 @@ function renderShopSettings() {
         <div>
           <label class="btn btn-soft btn-xs" style="cursor:pointer;">
             📷 Change Logo
-            <input type="file" accept="image/*" style="display:none;" onchange="uploadCustomLogo(event)">
+            <input type="file" accept="image/*" onclick="pauseAutoLockBriefly(60000)" style="display:none;" onchange="uploadCustomLogo(event)">
           </label>
           ${s.customLogo ? `<button class="btn btn-danger-soft btn-xs" style="margin-left:4px;" onclick="resetDefaultLogo()">Reset Default Blue Logo</button>` : '<div class="text-muted" style="margin-top:4px;">Using ELEGANCE STITCH Blue & White Logo</div>'}
         </div>
@@ -4007,10 +4213,17 @@ function renderShopSettings() {
     </div>
 
     <div class="card">
-      <div class="card-title" style="margin-bottom:8px;">🔒 App Lock PIN (Optional)</div>
+      <div class="card-title" style="margin-bottom:8px;">🔒 App Lock &amp; Auto-Lock (സുരക്ഷ)</div>
+      <label style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;margin-bottom:10px;color:var(--primary);">
+        <input type="checkbox" id="sAutoLock" ${SYNC_META.autoLockEveryTime !== false ? 'checked' : ''} onchange="SYNC_META.autoLockEveryTime=this.checked;saveSyncMeta();toast(this.checked ? 'Auto-lock ON 🔒' : 'Auto-lock OFF')">
+        ഓരോ തവണ ആപ്പ് തുറക്കുമ്പോഴും / മാറി വരുമ്പോഴും ലോക്ക് ചെയ്യുക (Lock Every Time)
+      </label>
+      <div class="text-muted" style="margin-bottom:10px;">
+        PIN നൽകിയിട്ടില്ലെങ്കിൽ Secret Key ഉപയോഗിച്ചായിരിക്കും ലോക്ക് തുറക്കേണ്ടി വരിക. വേഗത്തിൽ തുറക്കാൻ 4–6 അക്ക PIN സെറ്റ് ചെയ്യുക.
+      </div>
       <div class="form-row-2" style="align-items:end;">
         <div class="form-group">
-          <label class="form-label">Admin PIN (leave empty to disable)</label>
+          <label class="form-label">Admin PIN (4–6 digits)</label>
           <input id="sPin" type="password" inputmode="numeric" maxlength="6" class="form-control" value="${esc(s.pin || '')}" placeholder="e.g., 1234">
         </div>
         <button class="btn btn-primary" onclick="saveShopSettings()">💾 Save All Shop Settings</button>
@@ -4061,6 +4274,8 @@ function saveShopSettings() {
   DB.settings.waOrderTemplate = document.getElementById("sWaOrder").value;
   DB.settings.waReadyTemplate = document.getElementById("sWaReady").value;
   DB.settings.pin = document.getElementById("sPin").value.trim();
+  const alEl = document.getElementById("sAutoLock");
+  if (alEl) { SYNC_META.autoLockEveryTime = alEl.checked; saveSyncMeta(); }
   saveDB();
   applyBranding();
   toast("Shop settings saved ✅");
@@ -4618,7 +4833,7 @@ function renderSyncSettings() {
 
   document.getElementById("setView-sync").innerHTML = `
     <div class="card">
-      <div class="card-title" style="margin-bottom:8px;">☁️ Smart Cloud Sync (v3)</div>
+      <div class="card-title" style="margin-bottom:8px;">☁️ Smart Cloud Sync (v3.1)</div>
       <div class="sync-stat-grid">
         <div class="sync-stat">
           <div class="lbl">Connection</div>
@@ -4652,8 +4867,9 @@ function renderSyncSettings() {
 
       <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px;">
         <button class="btn btn-primary btn-sm" onclick="smartSync(false,false)">🔄 Smart Sync Now</button>
-        <button class="btn btn-outline btn-sm" onclick="disconnectCloudKey()">🔑 ${hasKey ? 'Change / Disconnect Key' : 'Enter Secret Key'}</button>
+        <button class="btn btn-outline btn-sm" onclick="disconnectCloudKey()">🔑 ${hasKey ? 'Change Key' : 'Enter Secret Key'}</button>
         <button class="btn btn-soft btn-sm" onclick="pullAndMergeCloud()">⬇️ Pull &amp; Merge</button>
+        <button class="btn btn-danger-soft btn-sm" onclick="openLogoutModal()">🚪 Logout &amp; Wipe Device</button>
       </div>
 
       <details class="adv-box" style="border-top:1px dashed var(--border);padding-top:8px;">
@@ -4679,7 +4895,7 @@ function renderSyncSettings() {
       <div class="text-muted" style="margin-bottom:8px;">സുരക്ഷയ്ക്കായി Secret Key ബാക്കപ്പ് ഫയലിൽ ഉൾപ്പെടുത്തില്ല.</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn btn-primary btn-sm" onclick="exportJsonBackup()">⬇️ Export Full Backup (.json)</button>
-        <button class="btn btn-outline btn-sm" onclick="document.getElementById('importJsonFile').click()">⬆️ Restore Backup (.json)</button>
+        <button class="btn btn-outline btn-sm" onclick="pauseAutoLockBriefly(60000); document.getElementById('importJsonFile').click()">⬆️ Restore Backup (.json)</button>
       </div>
     </div>
 
@@ -5015,11 +5231,31 @@ window.addEventListener("offline", () => {
 });
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && SYNC_META.cloudSecret && navigator.onLine && SYNC_META.autoSync !== false) {
+  if (document.visibilityState === "hidden") {
+    // Auto-lock immediately when leaving the app or turning off screen
+    if (SYNC_META.autoLockEveryTime !== false && canLockApp() && Date.now() > suppressAutoLockUntil) {
+      openLockScreen(false);
+    }
+    return;
+  }
+  // Returned to app
+  if (suppressAutoLockUntil > 0) {
+    setTimeout(() => { suppressAutoLockUntil = 0; }, 1500);
+  }
+  if (document.getElementById("pinOverlay").classList.contains("open")) {
+    setTimeout(() => { const inp = document.getElementById("pinInput"); if (inp) inp.focus(); }, 120);
+  }
+  if (SYNC_META.cloudSecret && navigator.onLine && SYNC_META.autoSync !== false) {
     if (Date.now() - lastVisSyncAt > 15000) {
       lastVisSyncAt = Date.now();
       smartSync(true, false);
     }
+  }
+});
+
+window.addEventListener("pagehide", () => {
+  if (SYNC_META.autoLockEveryTime !== false && canLockApp() && Date.now() > suppressAutoLockUntil) {
+    openLockScreen(false);
   }
 });
 
@@ -5033,8 +5269,9 @@ window.addEventListener("DOMContentLoaded", () => {
   if (!SYNC_META.cloudSecret && !SYNC_META.skippedConnect) {
     showConnectOverlay("");
   } else {
-    if (DB.settings.pin) {
-      document.getElementById("pinOverlay").classList.add("open");
+    // Lock every time app opens if PIN or Secret Key exists!
+    if ((SYNC_META.autoLockEveryTime !== false && canLockApp()) || DB.settings.pin) {
+      openLockScreen(true);
     }
     if (SYNC_META.cloudSecret && navigator.onLine && SYNC_META.autoSync !== false) {
       lastVisSyncAt = Date.now();
