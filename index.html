@@ -67,12 +67,12 @@ html, body {
 }
 .brand-sub { font-size: 10px; opacity: 0.85; letter-spacing: 1px; text-transform: uppercase; }
 
-.header-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .icon-btn {
-  width: 34px; height: 34px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.2);
+  width: 36px; height: 36px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2);
   background: rgba(255,255,255,0.12); color: #fff;
   display: inline-flex; align-items: center; justify-content: center;
-  cursor: pointer; font-size: 15px; transition: 0.15s;
+  cursor: pointer; font-size: 16px; transition: 0.15s;
 }
 .icon-btn:active { transform: scale(0.94); background: rgba(255,255,255,0.24); }
 .sync-dot {
@@ -535,7 +535,6 @@ details.adv-box summary {
     </button>
     <button class="icon-btn" id="privacyBtn" title="Hide/Show Amounts" onclick="togglePrivacy()">👁️</button>
     <button class="icon-btn" id="lockBtn" title="Lock App" onclick="handleLockClick()">🔒</button>
-    <button class="icon-btn" id="logoutBtn" title="Logout & Clear Device" onclick="openLogoutModal()">🚪</button>
   </div>
 </header>
 
@@ -4833,7 +4832,7 @@ function renderSyncSettings() {
 
   document.getElementById("setView-sync").innerHTML = `
     <div class="card">
-      <div class="card-title" style="margin-bottom:8px;">☁️ Smart Cloud Sync (v3.1)</div>
+      <div class="card-title" style="margin-bottom:8px;">☁️ Smart Cloud Sync (v3.2)</div>
       <div class="sync-stat-grid">
         <div class="sync-stat">
           <div class="lbl">Connection</div>
