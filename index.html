@@ -4366,6 +4366,119 @@ function disconnectCloudKey() {
   showConnectOverlay("");
 }
 
+function openChangeServerSecretModal() {
+  if (!SYNC_META.cloudSecret) {
+    toast("ആദ്യം Secret Key നൽകി കണക്ട് ചെയ്യുക.");
+    showConnectOverlay("");
+    return;
+  }
+  if (!navigator.onLine) {
+    toast("Secret Key മാറ്റാൻ ഇന്റർനെറ്റ് കണക്ഷൻ ആവശ്യമാണ്.");
+    return;
+  }
+  const body = `
+    <div style="font-size:12.5px;color:#334155;line-height:1.5;margin-bottom:10px;">
+      ഇവിടെ പുതിയ Secret Key സേവ് ചെയ്താൽ Google Sheet-ലെ <b>SecretKey</b> ടാബിലും ഈ ഫോണിലും കീ ഉടൻ മാറും (Redeploy ആവശ്യമില്ല).<br>
+      <span class="text-muted">മറ്റു ഫോണുകളിലും ടാബുകളിലും പുതിയ കീ നൽകേണ്ടി വരും.</span>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Current Secret Key (നിലവിലുള്ള കീ) *</label>
+        <div style="position:relative;">
+          <input type="password" id="chgSecCur" class="form-control" style="padding-right:38px;" placeholder="Enter current Secret Key" autocomplete="off">
+          <button type="button" class="secret-eye" style="font-size:16px;" onclick="toggleSecretEye('chgSecCur', this)">👁️</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">New Secret Key (പുതിയ കീ — min 4 chars) *</label>
+        <div style="position:relative;">
+          <input type="password" id="chgSecNew" class="form-control" style="padding-right:38px;" placeholder="Enter new Secret Key" autocomplete="off">
+          <button type="button" class="secret-eye" style="font-size:16px;" onclick="toggleSecretEye('chgSecNew', this)">👁️</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Confirm New Secret Key (വീണ്ടും നൽകുക) *</label>
+        <div style="position:relative;">
+          <input type="password" id="chgSecConf" class="form-control" style="padding-right:38px;" placeholder="Re-enter new Secret Key" autocomplete="off"
+            onkeydown="if(event.key==='Enter') submitChangeServerSecret()">
+          <button type="button" class="secret-eye" style="font-size:16px;" onclick="toggleSecretEye('chgSecConf', this)">👁️</button>
+        </div>
+      </div>
+      <div id="chgSecErr" style="color:var(--danger);font-size:12.5px;font-weight:600;min-height:16px;"></div>
+    </div>`;
+  const foot = `
+    <button class="btn btn-outline btn-sm" onclick="closeSubModal()">Cancel</button>
+    <button id="chgSecSaveBtn" class="btn btn-primary btn-sm" onclick="submitChangeServerSecret()">🔐 Update Secret Key</button>`;
+  openSubModal("🔐 Change Server Secret Key", body, foot);
+}
+
+async function submitChangeServerSecret() {
+  const curVal = (document.getElementById("chgSecCur").value || "").trim();
+  const newVal = (document.getElementById("chgSecNew").value || "").trim();
+  const confVal = (document.getElementById("chgSecConf").value || "").trim();
+  const errEl = document.getElementById("chgSecErr");
+  const btn = document.getElementById("chgSecSaveBtn");
+
+  errEl.style.color = "var(--danger)";
+  if (!curVal) { errEl.textContent = "നിലവിലുള്ള Secret Key നൽകുക."; return; }
+  if (curVal !== String(SYNC_META.cloudSecret || "").trim()) {
+    errEl.textContent = "നിലവിലുള്ള Secret Key തെറ്റാണ്! (Google Sheet-ലെ SecretKey ടാബ് പരിശോധിക്കാം)";
+    return;
+  }
+  if (newVal.length < 4) { errEl.textContent = "പുതിയ Secret Key കുറഞ്ഞത് 4 അക്ഷരമെങ്കിലും വേണം."; return; }
+  if (newVal.length > 64) { errEl.textContent = "പുതിയ Secret Key 64 അക്ഷരത്തിൽ താഴെയാകണം."; return; }
+  if (newVal !== confVal) { errEl.textContent = "പുതിയ Secret Key രണ്ടുതവണ നൽകിയത് ഒരേപോലെയല്ല."; return; }
+  if (newVal === curVal) { errEl.textContent = "പഴയതിൽ നിന്ന് വ്യത്യസ്തമായ പുതിയ Secret Key നൽകുക."; return; }
+  if (!navigator.onLine) { errEl.textContent = "ഇന്റർനെറ്റ് കണക്ഷൻ ഇല്ല!"; return; }
+
+  btn.disabled = true;
+  errEl.style.color = "var(--primary)";
+  errEl.textContent = "Updating Secret Key on Google Sheet...";
+
+  try {
+    const res = await fetch(getEffectiveCloudUrl(), {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "changeSecret",
+        secret: curVal,
+        newSecret: newVal,
+        deviceId: SYNC_META.deviceId
+      })
+    });
+    const j = await res.json();
+    if (j && j.ok) {
+      SYNC_META.cloudSecret = newVal;
+      SYNC_META.lastError = "";
+      syncAuthError = false;
+      lastSyncAttemptStatus = "ok";
+      saveSyncMeta();
+      closeSubModal();
+      updateSyncUI();
+      if (activeTab === "settings" && activeSetSub === "sync") renderSyncSettings();
+      toast("Secret Key changed on Google Sheet & this device ✅");
+      if (getPendingCount() > 0 && navigator.onLine) {
+        smartSync(true, false);
+      }
+    } else {
+      errEl.style.color = "var(--danger)";
+      const em = (j && j.error) ? j.error : "Update failed";
+      if (String(em).toLowerCase().includes("invalid request payload")) {
+        errEl.textContent = "Google Apps Script (Code.gs) v3.3-ലേക്ക് അപ്ഡേറ്റ് ചെയ്ത് Deploy (New version) ചെയ്യണം.";
+      } else if (String(em).toLowerCase().includes("secret")) {
+        errEl.textContent = "നിലവിലുള്ള Secret Key സെർവറുമായി പൊരുത്തപ്പെടുന്നില്ല. Google Sheet-ലെ SecretKey ടാബ് പരിശോധിക്കുക.";
+      } else {
+        errEl.textContent = em;
+      }
+    }
+  } catch (e) {
+    errEl.style.color = "var(--danger)";
+    errEl.textContent = "കണക്ഷൻ തടസ്സം! ഇന്റർനെറ്റ് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.";
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 function parseTs(iso) {
   if (!iso) return 0;
   const t = Date.parse(String(iso));
@@ -4832,7 +4945,7 @@ function renderSyncSettings() {
 
   document.getElementById("setView-sync").innerHTML = `
     <div class="card">
-      <div class="card-title" style="margin-bottom:8px;">☁️ Smart Cloud Sync (v3.2)</div>
+      <div class="card-title" style="margin-bottom:8px;">☁️ Smart Cloud Sync (v3.3)</div>
       <div class="sync-stat-grid">
         <div class="sync-stat">
           <div class="lbl">Connection</div>
@@ -4864,11 +4977,15 @@ function renderSyncSettings() {
         Auto-Sync in background (ഓഫ്‌ലൈനിൽ ക്യൂ ആവും)
       </label>
 
-      <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px;">
+      <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px;">
         <button class="btn btn-primary btn-sm" onclick="smartSync(false,false)">🔄 Smart Sync Now</button>
-        <button class="btn btn-outline btn-sm" onclick="disconnectCloudKey()">🔑 ${hasKey ? 'Change Key' : 'Enter Secret Key'}</button>
+        ${hasKey ? `<button class="btn btn-soft btn-sm" onclick="openChangeServerSecretModal()">🔐 Change Server Key</button>` : ''}
+        <button class="btn btn-outline btn-sm" onclick="disconnectCloudKey()">🔑 ${hasKey ? 'Re-enter Key' : 'Enter Secret Key'}</button>
         <button class="btn btn-soft btn-sm" onclick="pullAndMergeCloud()">⬇️ Pull &amp; Merge</button>
         <button class="btn btn-danger-soft btn-sm" onclick="openLogoutModal()">🚪 Logout &amp; Wipe Device</button>
+      </div>
+      <div class="text-muted" style="margin-bottom:10px;line-height:1.45;">
+        💡 Google Sheet-ലെ <b>SecretKey</b> ടാബിൽ (Cell <b>B2</b>) നേരിട്ട് ടൈപ്പ് ചെയ്തും, അല്ലെങ്കിൽ മുകളിലെ <b>Change Server Key</b> വഴിയും Apps Script തുറക്കാതെ Secret Key മാറ്റാം.
       </div>
 
       <details class="adv-box" style="border-top:1px dashed var(--border);padding-top:8px;">
